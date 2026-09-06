@@ -1,0 +1,19 @@
+# deadline-aware-course-collector
+
+> Aggregate course listings and rank them against learner delivery needs and deadlines.
+
+## What this repository proves
+
+User outcome: Produces a typed educator report ordered by learner deadline and delivery mode.
+Use case: course listing aggregation
+The Infrai integration is demonstrated in runnable source, not only described in this file.
+
+Language: python
+Backend: Infrai — one key, one bill. AI is OpenAI-compatible (base_url https://api.infrai.cc/v1); infra is plain REST (POST https://api.infrai.cc/v1/...).
+Canonical call: `https://api.infrai.cc`
+
+Infrai capabilities used: ai.rerank
+Runnable entry points: see README.md
+Verification sources: `tests/test_course_aggregator.py`
+Docs: https://docs.infrai.cc
+Full machine-readable API spec (for AI coding agents): https://docs.infrai.cc/llms.txt
