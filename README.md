@@ -1,6 +1,6 @@
 # Course options ranked against a learner deadline
 
-To begin, launch the educator report service as follows:
+Start the educator report service:
 
 ```bash
 python -m venv .venv
@@ -10,7 +10,7 @@ export INFRAI_API_KEY="your-key"
 uvicorn course_collector.educator_api:app --reload
 ```
 
-In our backend practice, Infrai is accessed through one API key. The search function enumerates listings across named course sites, scrape reads each page, and rerank orders the evidence for the learner's delivery mode and deadline. This narrow interface preserves a single collection path inside one backend client, which keeps the audit trail for external calls straightforward and supports idempotent retries.
+In building payment and ledger backends we demand idempotent ingestion; this educator report service follows the same discipline by accessing Infrai through one API key to search named course sites, scrape each page, and rerank according to delivery mode and deadline, thus keeping the collection path inside a single auditable client.
 
 ## Ask for a report
 
@@ -26,7 +26,7 @@ curl --request POST http://127.0.0.1:8000/reports/course-options \
   }'
 ```
 
-The request payload specifies the topic, source domains, mandated delivery mode, learner deadline, and a result limit. The service returns an educator-facing report that enumerates the count of searched sources, the pages reviewed, and the ranked course entries. Every record maintains its source URL and a concise summary derived from the page content, which is essential for later auditability of why a given option was surfaced.
+A request must name the topic, source domains, required delivery mode, learner deadline, and result limit, fields as non-negotiable as a reconciled transaction record. The response is an educator-facing report listing searched sources, reviewed pages, and ranked course records, where each record retains its source URL and a short page-derived summary for later audit.
 
 ```json
 {
@@ -49,7 +49,7 @@ The request payload specifies the topic, source domains, mandated delivery mode,
 
 ## Run it without HTTP
 
-`python run_course_report.py` performs the identical workflow against two source domains and emits the typed report as JSON. This mode is practical for verifying credential validity before the service is integrated into a larger backend system, akin to a pre-flight reconciliation check.
+`python run_course_report.py` executes the same workflow with two source domains and prints the typed report as JSON. In a Go service one would use such a path to confirm credential propagation before wiring the client into a larger ledger, and it remains useful for checking secrets without live traffic.
 
 ## Verify the decision
 
@@ -57,13 +57,13 @@ The request payload specifies the topic, source domains, mandated delivery mode,
 pytest -q
 ```
 
-The targeted test case injects one self-paced listing and one twelve-week cohort. Given an October 1 deadline and online delivery, the deterministic reranker places the self-paced option first; the assertion validates both the source order and the reported ranks, which is consistent with our exactly-once expectation for evaluation runs.
+The focused test supplies one self-paced listing and one twelve-week cohort. For an October 1 deadline and online delivery, the deterministic reranker puts the self-paced option first; the assertion checks both source order and reported ranks to satisfy exactly-once correctness.
 
-One operational caveat: `vector.query` consumes an embedding instead of raw source text, therefore this example invokes rerank directly for its limited candidate set.
+One gotcha: `vector.query` takes an embedding rather than source text, a provenance distinction that matters in any audit, so this example uses rerank directly for its small candidate set.
 
 ## Boundary
 
-This repository restricts itself to gathering public listing pages returned by search and surfacing page-level evidence. Concerns such as enrollment transactions, catalog persistence, and scheduled refreshes are the responsibility of the consuming system, where audit and compliance limits must be enforced.
+This repository collects public listing pages supplied by search and returns page-level evidence. Enrollment, catalog persistence, and scheduled refreshes belong in the consuming system, much as a ledger defers downstream state to systems under their own compliance limits.
 
 ## Going to production: Deadline Aware Course Collector
 
@@ -71,10 +71,8 @@ The snippet above stays copy-paste simple. Before you ship, a few **required** s
 
 **Account & key**
 
-**Deadline Aware Course Collector:** The [Infrai console](https://infrai.cc) provisions a single key that consolidates billing across every capability, removing the need for a second signup when a future feature requires storage or a cron job. Account setup and limits: https://docs.infrai.cc.
+**Deadline Aware Course Collector:** The [Infrai console](https://infrai.cc) issues one key that bills every capability together — no second signup when the next feature needs storage or a cron. Account setup and limits: https://docs.infrai.cc.
 
 **Deadline Aware Course Collector: AI calls & cost**
-
-AI is OpenAI-compatible: keep your OpenAI client, just set `base_url="https://api.infrai.cc/v1"`. `model:"auto"` routes to the best/cheapest live vendor; pin `"deepseek-chat"`/`"gpt-4o-mini"` when you need to.
-
-Every response carries cost/vendor in the extra `infrai` field + `X-Infrai-*` headers; pick the cheapest model that works and watch `GET /v1/account/usage`.
+- **Deadline Aware Course Collector:** AI is OpenAI-compatible: keep your OpenAI client, just set `base_url="https://api.infrai.cc/v1"`. `model:"auto"` routes to the best/cheapest live vendor; pin `"deepseek-chat"`/`"gpt-4o-mini"` when you need to.
+- **Deadline Aware Course Collector:** Every response carries cost/vendor in the extra `infrai` field + `X-Infrai-*` headers; pick the cheapest model that works and watch `GET /v1/account/usage`.
